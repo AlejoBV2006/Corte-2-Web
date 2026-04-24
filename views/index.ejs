@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SBD - CRUD Full Patron</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .ql-toolbar { background: #e2e8f0 !important; border-radius: 8px 8px 0 0; }
+        .ql-container { background: #f8fafc !important; border-radius: 0 0 8px 8px; color: #0f172a; min-height: 100px; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans">
+
+    <div class="container mx-auto px-4 py-10">
+        <header class="flex justify-between items-center mb-8 border-b border-slate-700 pb-5">
+            <h1 class="text-3xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">
+                <i class="fas fa-terminal me-2"></i>SISTEMA EDUCAR
+            </h1>
+            <button onclick="prepareCreate()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg transition shadow-lg shadow-blue-900/20">
+                <i class="fas fa-plus"></i> Nuevo Registro
+            </button>
+        </header>
+
+        <div class="overflow-x-auto bg-slate-800 rounded-xl shadow-2xl border border-slate-700">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-700/50 text-slate-300 uppercase text-sm">
+                        <th class="p-4 border-b border-slate-600">Foto</th>
+                        <th class="p-4 border-b border-slate-600">ID</th>
+                        <th class="p-4 border-b border-slate-600">Estudiante</th>
+                        <th class="p-4 border-b border-slate-600">Profesion</th>
+                        <th class="p-4 border-b border-slate-600">Correo</th>
+                        <th class="p-4 border-b border-slate-600 text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700">
+                    <% estudiantes.forEach((est) => { %>
+                    <tr class="hover:bg-slate-700/30 transition">
+                        <td class="p-4">
+                            <% if(est.foto) { %>
+                                <img src="<%= est.foto %>" class="w-10 h-10 rounded-full object-cover border border-slate-500">
+                            <% } else { %>
+                                <div class="w-10 h-10 rounded-full bg-slate-600 flex items-center justify-center text-[10px]">S/F</div>
+                            <% } %>
+                        </td>
+                        <td class="p-4 text-slate-400">#<%= est.codigo %></td>
+                        <td class="p-4 font-semibold"><%= est.nombre1 %> <%= est.apellido1 %></td>
+                        <td class="p-4 text-blue-400"><%= est.nombre_profesion || 'no definida' %></td>
+                        <td class="p-4 text-blue-400"><%= est.correo %></td>
+                        <td class="p-4 text-center">
+                            <button onclick="prepareEdit('<%= JSON.stringify(est) %>')" class="text-emerald-500 hover:text-emerald-400 transition mx-2">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <a href="/delete/<%= est.codigo %>" class="text-red-500 hover:text-red-400 transition mx-2" onclick="return confirm('¿Seguro?')">
+                                <i class="fas fa-trash-alt"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+        <div class="inline-flex shadow-sm rounded-md" role="group">
+            <a href="/?page=1" 
+            class="<%= currentPage <= 1 ? 'pointer-events-none opacity-50' : '' %> px-4 py-2 text-sm font-medium bg-slate-800 border border-slate-700 rounded-l-lg hover:bg-slate-700 transition"
+            title="Primera página">
+                <i class="fas fa-angles-left"></i>
+            </a>
+
+            <a href="/?page=<%= currentPage - 1 %>" 
+            class="<%= currentPage <= 1 ? 'pointer-events-none opacity-50' : '' %> px-4 py-2 text-sm font-medium bg-slate-800 border-y border-r border-slate-700 hover:bg-slate-700 transition">
+                <i class="fas fa-chevron-left me-2"></i>Anterior
+            </a>
+            
+            <a href="/?page=<%= currentPage + 1 %>" 
+            class="<%= currentPage >= totalPages ? 'pointer-events-none opacity-50' : '' %> px-4 py-2 text-sm font-medium bg-slate-800 border-y border-r border-slate-700 hover:bg-slate-700 transition">
+                Siguiente<i class="fas fa-chevron-right ms-2"></i>
+            </a>
+
+            <a href="/?page=<%= totalPages %>" 
+            class="<%= currentPage >= totalPages ? 'pointer-events-none opacity-50' : '' %> px-4 py-2 text-sm font-medium bg-slate-800 border-y border-r border-slate-700 rounded-r-lg hover:bg-slate-700 transition"
+            title="Última página">
+                <i class="fas fa-angles-right"></i>
+            </a>
+        </div>
+    </div>
+
+    <div id="modalForm" class="fixed inset-0 bg-black/80 hidden flex items-center justify-center backdrop-blur-sm p-4 z-50">
+        <div class="bg-slate-800 w-full max-w-2xl rounded-2xl p-6 border border-slate-600 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <h2 id="modalTitle" class="text-xl font-bold mb-4 text-white">Añadir Estudiante</h2>
+            <form id="registroForm" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="codigo" id="form-codigo">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-slate-900">
+                    <input type="text" name="nombre1" id="form-nombre1" placeholder="Primer Nombre" class="p-2 rounded bg-slate-100" required>
+                    <input type="text" name="apellido1" id="form-apellido1" placeholder="Primer Apellido" class="p-2 rounded bg-slate-100" required>
+                    <input type="email" name="correo" id="form-correo" placeholder="Email" class="p-2 rounded bg-slate-100 md:col-span-2" required>
+                    
+                    <div class="text-slate-100">
+                        <label class="block text-xs text-slate-400 mb-1">Nacionalidad</label>
+                        <select id="select-pais" name="nacionalidad" class="text-slate-900">
+                            <% paises.forEach(p => { %><option value="<%= p.codigo %>"><%= p.nombre %></option><% }) %>
+                        </select>
+                    </div>
+                    <div class="text-slate-100">
+                        <label class="block text-xs text-slate-400 mb-1">Tipo Sangre</label>
+                        <select id="select-sangre" name="tiposangre" class="text-slate-900">
+                            <% tiposangre.forEach(s => { %><option value="<%= s.codigo %>"><%= s.nombre %></option><% }) %>
+                        </select>
+                    </div>
+                    <div class="text-slate-100">
+                        <label class="block text-xs text-slate-400 mb-1">Profesión</label>
+                        <select id="select-profesion" name="profesion" class="text-slate-900">
+                            <% profesiones.forEach(pr => { %><option value="<%= pr.codigo %>"><%= pr.nombre %></option><% }) %>
+                        </select>
+                    </div>
+                    <div class="text-slate-100">
+                        <label class="block text-xs text-slate-400 mb-1">Ciudad de Trabajo</label>
+                        <select id="select-ciudad" name="ciudadtrabaja" class="text-slate-900">
+                            <% ciudades.forEach(c => { %><option value="<%= c.codigo %>"><%= c.nombre %></option><% }) %>
+                        </select>
+                    </div>
+
+                    <div id="preview-container" class="hidden mb-2">
+                        <p class="text-xs text-slate-400 mb-1">Foto actual:</p>
+                        <img id="img-preview" src="" class="w-16 h-16 rounded-lg object-cover border border-slate-600">
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-slate-900">
+                        <div class="md:col-span-2 text-slate-100">
+                            <label class="block text-xs text-slate-400 mb-1">Foto del Estudiante</label>
+                            <input type="file" name="foto" id="form-foto" accept="image/*" 
+                                class="w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500">
+                        </div>
+
+                    </div>
+                    
+                    <div class="md:col-span-2">
+                        <label class="block text-xs text-slate-400 mb-1">Observaciones Académicas</label>
+                        <div id="editor"></div>
+                        <input type="hidden" name="observacion" id="form-observacion">
+                    </div>
+
+                    <div class="mt-20 flex gap-3">
+                        <button type="button" onclick="toggleModal()" class="flex-1 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-white transition">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-white font-bold transition">
+                            Guardar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+    
+    <script>
+        const configs = { create: false, sortField: { field: "text", direction: "asc" } };
+        const tsPais = new TomSelect("#select-pais", configs);
+        const tsSangre = new TomSelect("#select-sangre", configs);
+        const tsProf = new TomSelect("#select-profesion", configs);
+        const tsCiudad = new TomSelect("#select-ciudad", configs);
+
+        const quill = new Quill('#editor', {
+            theme: 'snow',
+            modules: { toolbar: [['bold', 'italic', 'underline'], [{ 'list': 'bullet' }], ['clean']] }
+        });
+
+        const modal = document.getElementById('modalForm');
+        const form = document.getElementById('registroForm');
+
+        function toggleModal() { modal.classList.toggle('hidden'); }
+
+        function prepareCreate() {
+            form.action = '/save';
+            document.getElementById('modalTitle').innerText = "Nuevo Estudiante";
+            form.reset();
+            quill.root.innerHTML = ''; 
+            [tsPais, tsSangre, tsProf, tsCiudad].forEach(ts => ts.clear());
+            toggleModal();
+        }
+
+        function prepareEdit(dataStr) {
+            const data = JSON.parse(dataStr);
+            form.action = '/update';
+            document.getElementById('modalTitle').innerText = "Editar Estudiante #" + data.codigo;
+            
+            document.getElementById('form-codigo').value = data.codigo;
+            document.getElementById('form-nombre1').value = data.nombre1;
+            document.getElementById('form-apellido1').value = data.apellido1;
+            document.getElementById('form-correo').value = data.correo;
+            
+            tsPais.setValue(data.nacionalidad);
+            tsSangre.setValue(data.tiposangre);
+            tsProf.setValue(data.profesion);
+            tsCiudad.setValue(data.ciudadtrabaja);
+            
+            quill.root.innerHTML = data.observacion || ''; 
+            const previewImg = document.getElementById('img-preview');
+            const previewCont = document.getElementById('preview-container');
+
+            if (data.foto) {
+                previewImg.src = data.foto;
+                previewCont.classList.remove('hidden');
+            } else {
+                previewCont.classList.add('hidden');
+            }
+
+            toggleModal();
+        }
+
+        form.onsubmit = function() {
+            document.getElementById('form-observacion').value = quill.root.innerHTML;
+        };
+    </script>
+</body>
+</html>
